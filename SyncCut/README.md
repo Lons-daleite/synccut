@@ -17,17 +17,17 @@
 
 ## 从源码构建
 
-在 Windows x64 上使用 Node.js 和 npm。在当前目录运行以下命令。
+在 Windows x64 上安装 Node.js 和 npm。按[运行组件说明](../runtime/README.md)准备上一级的 `runtime`，然后在含有 `package.json` 的 `SyncCut` 目录打开 PowerShell，执行以下命令。`npm start` 会构建并启动应用。
 
 ```powershell
 npm ci
-npm run typecheck
-npm run build
+npm start
 ```
 
-运行应用前，按[运行组件说明](../runtime/README.md)准备上一级的 `runtime`。运行 `npm start` 可从源码启动应用。运行 `npm run package:local` 会生成 `release/current/SyncCut.exe`。需要自带运行组件的测试包时，在完成构建后执行以下命令。
+如果要生成本地可双击启动的 `release/current/SyncCut.exe`，安装依赖并准备运行组件后，在同一目录运行 `npm run package:local`。需要自带运行组件的测试包时，执行以下命令。
 
 ```powershell
+npm run build
 node scripts/package.mjs --portable
 ```
 
