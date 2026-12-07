@@ -1,0 +1,17 @@
+import {z} from 'zod';
+import {regionSearchSchema} from './regions';
+import {playbackRateSchema} from './clip-timing';
+const us=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),id=z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/);
+export const matchSettingsSchema=z.object({frameSimilarity:z.number().min(1).max(100),segmentCoverage:z.number().min(1).max(100),maxGapUs:us.max(5000000),minSegmentUs:us.max(60000000).optional(),selectionStrategy:z.enum(['wholePathRetimed','original']).optional()});
+export const defaultMatchSettings={frameSimilarity:95,segmentCoverage:90,maxGapUs:300000,minSegmentUs:500000};
+export const matchScopeSchema=z.object({mode:z.literal('unmatched'),ranges:z.array(z.object({aStartUs:us,aEndUs:us})),baseDraftId:id.nullable(),baseTimelineRevision:us,baseRunId:id.nullable(),retainedCandidateIds:z.array(id),retainedFingerprints:z.record(id,z.string().length(64))});
+export type MatchScope=z.infer<typeof matchScopeSchema>;
+export type MatchSettings=z.infer<typeof matchSettingsSchema>;
+export const candidateSchema=z.object({id,matchRunId:id,aStartUs:us,aEndUs:us,sourceAssetId:id,sourceInUs:us,sourceOutUs:us,playbackRate:playbackRateSchema.optional(),regionId:id.optional(),alternativeFor:id.optional(),stableRange:z.object({aStartUs:us,aEndUs:us}).optional(),adoptedRange:z.enum(['stable','full']).optional(),mapping:z.array(z.object({aUs:us,sourceUs:us})),reviewReasons:z.array(z.string()),rawScores:z.record(z.string(),z.number().nullable()),eligibleForDraft:z.boolean(),reviewState:z.enum(['pending','accepted','rejected']).default('pending')}).refine(c=>c.aEndUs>c.aStartUs&&c.sourceOutUs>c.sourceInUs&&(!c.stableRange||c.stableRange.aStartUs>=c.aStartUs&&c.stableRange.aEndUs<=c.aEndUs&&c.stableRange.aEndUs>=c.stableRange.aStartUs),'候选区间无效');
+const legacyProxyResolutionSchema=z.union([z.literal(720),z.literal(540)]);
+const frameInputSchema=z.literal('source');
+export const matchRunSchema=z.object({id,projectId:id,revision:us,engine:z.object({name:z.string(),sourceHash:z.string()}),settings:matchSettingsSchema.optional(),proxyResolution:legacyProxyResolutionSchema.optional(),frameInput:frameInputSchema.optional(),region:regionSearchSchema.optional(),scope:matchScopeSchema.optional(),cache:z.object({frameHits:us,frameMisses:us,featureHits:us,featureMisses:us,regionHits:us.optional(),regionMisses:us.optional(),verifiedFrames:us.optional(),searchedFrames:us.optional(),trackedFrames:us.optional(),seedCacheHits:us.optional(),trackingHit:z.boolean().optional(),verificationHit:z.boolean().optional(),analysisHit:z.boolean(),legacyImports:us}).optional(),inputFingerprints:z.record(z.string(),z.string()),status:z.literal('completed'),candidates:z.array(candidateSchema),gaps:z.array(z.object({aStartUs:us,aEndUs:us,reason:z.string()})),rawCandidatesPath:z.string(),createdAt:z.string().default('')});
+export type MatchRun=z.infer<typeof matchRunSchema>;export type Candidate=z.infer<typeof candidateSchema>;
+export interface MatchTask {id:string;projectId:string;revision:number;status:'preparing'|'running'|'cancelling'|'cancelled'|'completed'|'failed';stage:string;completed:number;total:number;progress?:number;elapsedMs?:number;message:string;resumable:boolean;logPath:string;workerPid?:number}
+export function matchPercent(task:MatchTask){return task.status==='completed'?100:Math.min(99,Math.max(0,Math.floor(task.progress??task.completed/Math.max(1,task.total)*95)))}
+export function matching(task?:MatchTask|null){return !!task&&['preparing','running','cancelling'].includes(task.status)}

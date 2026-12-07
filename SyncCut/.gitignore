@@ -1,0 +1,14 @@
+node_modules/
+experiments/desktop/dist/
+evidence/m0/fixtures/
+evidence/m0/runs/
+evidence/**/profile/
+__pycache__/
+dist/
+build-tests/
+release/
+evidence/m1/fixtures/
+evidence/m1/**/profile/
+evidence/m1/**/media-cache/
+evidence/m1/**/media/
+evidence/m1/**/*.mp4

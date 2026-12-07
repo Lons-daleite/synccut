@@ -1,0 +1,8 @@
+/canvas/
+/outputs/
+/存档-同频剪/
+/runtime/ffmpeg/
+/runtime/python/
+/SyncCut/evidence/
+__pycache__/
+*.py[cod]
